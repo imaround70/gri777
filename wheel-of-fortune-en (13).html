@@ -1,0 +1,875 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wheel of Fortune - Interactive Generator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 30px;
+            padding: 30px;
+        }
+
+        .control-panel {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 15px;
+            max-height: 800px;
+            overflow-y: auto;
+        }
+
+        .control-section {
+            margin-bottom: 25px;
+        }
+
+        .control-section h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        input[type="color"],
+        textarea {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 80px;
+            font-family: monospace;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+
+        .segments-list {
+            max-height: 300px;
+            overflow-y: auto;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            padding: 10px;
+        }
+
+        .segment-item {
+            background: white;
+            padding: 10px;
+            margin-bottom: 8px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+        }
+
+        .segment-color {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            border: 2px solid #ddd;
+            cursor: pointer;
+        }
+
+        .segment-info {
+            flex: 1;
+        }
+
+        .segment-name {
+            font-weight: 600;
+            margin-bottom: 3px;
+        }
+
+        .segment-probability {
+            font-size: 12px;
+            color: #666;
+        }
+
+        .segment-actions {
+            display: flex;
+            gap: 5px;
+        }
+
+        .btn-small {
+            padding: 5px 10px;
+            font-size: 12px;
+            width: auto;
+        }
+
+        .wheel-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        #wheelCanvas {
+            max-width: 600px;
+            max-height: 600px;
+            width: 100%;
+            height: auto;
+        }
+
+        .pointer {
+            position: absolute;
+            top: -20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 20px solid transparent;
+            border-right: 20px solid transparent;
+            border-top: 40px solid #ff6b6b;
+            z-index: 10;
+            filter: drop-shadow(0 3px 5px rgba(0,0,0,0.3));
+        }
+
+        .spin-button {
+            margin-top: 30px;
+            padding: 20px 60px;
+            font-size: 20px;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            box-shadow: 0 10px 30px rgba(240, 147, 251, 0.4);
+        }
+
+        .spin-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .winner-display {
+            margin-top: 30px;
+            padding: 25px;
+            background: linear-gradient(135deg, #FFD700 0%, #FFA500 100%);
+            border-radius: 15px;
+            text-align: center;
+            min-height: 100px;
+            display: none;
+            box-shadow: 0 10px 30px rgba(255, 215, 0, 0.4);
+        }
+
+        .winner-display.show {
+            display: block;
+            animation: slideIn 0.5s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .winner-display h2 {
+            color: #fff;
+            font-size: 1.8em;
+            margin-bottom: 15px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .winner-display p {
+            font-size: 2.2em;
+            font-weight: bold;
+            color: #fff;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .history {
+            margin-top: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .history h4 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .history-item {
+            padding: 5px;
+            margin-bottom: 5px;
+            background: white;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+
+            .control-panel {
+                max-height: none;
+            }
+        }
+
+        .toggle-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .toggle {
+            position: relative;
+            width: 50px;
+            height: 25px;
+        }
+
+        .toggle input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 25px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 17px;
+            width: 17px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: #667eea;
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(25px);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎡 Wheel of Fortune</h1>
+            <p>Interactive generator with full customization</p>
+        </div>
+
+        <div class="main-content">
+            <!-- Control Panel -->
+            <div class="control-panel">
+                <div class="control-section">
+                    <h3>📝 Add Segment</h3>
+                    <div class="input-group">
+                        <label>Name</label>
+                        <input type="text" id="segmentName" placeholder="Prize name">
+                    </div>
+                    <div class="input-group">
+                        <label>Color</label>
+                        <input type="color" id="segmentColor" value="#667eea">
+                    </div>
+                    <div class="input-group">
+                        <label>Probability (%)</label>
+                        <input type="number" id="segmentProbability" min="0" max="100" value="10" placeholder="10">
+                    </div>
+                    <button onclick="addSegment()">Add Segment</button>
+                </div>
+
+                <div class="control-section">
+                    <h3>🎨 Settings</h3>
+                    <div class="toggle-container">
+                        <label>Use probabilities</label>
+                        <label class="toggle">
+                            <input type="checkbox" id="useProbability" checked>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    <div class="toggle-container">
+                        <label>Show text on wheel</label>
+                        <label class="toggle">
+                            <input type="checkbox" id="showText" checked>
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    <button onclick="generateRandomColors()" class="btn-success">🎨 Random Colors</button>
+                    <button onclick="downloadWheel()" class="btn-success" style="margin-top: 10px;">📸 Download PNG</button>
+                </div>
+
+                <div class="control-section">
+                    <h3>📋 Segments List</h3>
+                    <div id="segmentsList" class="segments-list"></div>
+                    <button onclick="clearAllSegments()" class="btn-secondary" style="margin-top: 10px;">🗑️ Clear All</button>
+                </div>
+            </div>
+
+            <!-- Wheel -->
+            <div class="wheel-container">
+                <div style="position: relative; display: inline-block;">
+                    <div class="pointer"></div>
+                    <canvas id="wheelCanvas" width="600" height="600"></canvas>
+                </div>
+                <button id="spinButton" class="spin-button" onclick="spinWheel()">🎰 SPIN THE WHEEL</button>
+                
+                <div id="winnerDisplay" class="winner-display">
+                    <h2>🎉 Your Win:</h2>
+                    <p id="winnerText"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Wheel data
+        let segments = [];
+        const LOSS_SEGMENT_NAME = 'Loss';
+        const LOSS_SEGMENT_COLOR = '#888888';
+
+        let spinning = false;
+        let currentRotation = 0;
+        let history = [];
+
+        const canvas = document.getElementById('wheelCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Initialize with loss segment
+        updateLossSegment();
+        renderSegmentsList();
+        drawWheel();
+
+        // Update loss segment
+        function updateLossSegment() {
+            // Remove old loss segment
+            segments = segments.filter(s => s.name !== LOSS_SEGMENT_NAME);
+            
+            // Calculate prizes total probability
+            const prizesTotal = segments.reduce((sum, s) => sum + s.probability, 0);
+            
+            // Add loss segment if sum is less than 100%
+            if (prizesTotal < 100) {
+                segments.push({
+                    name: LOSS_SEGMENT_NAME,
+                    color: LOSS_SEGMENT_COLOR,
+                    probability: 100 - prizesTotal,
+                    isLoss: true
+                });
+            }
+        }
+
+        // Add segment
+        function addSegment() {
+            const name = document.getElementById('segmentName').value.trim();
+            const color = document.getElementById('segmentColor').value;
+            const probability = parseFloat(document.getElementById('segmentProbability').value) || 10;
+
+            if (!name) {
+                alert('Enter segment name!');
+                return;
+            }
+
+            if (name === LOSS_SEGMENT_NAME) {
+                alert('This name is reserved for the loss segment!');
+                return;
+            }
+
+            // Count only prizes, excluding loss
+            const prizesCount = segments.filter(s => !s.isLoss).length;
+            if (prizesCount >= 30) {
+                alert('Maximum 30 prize segments!');
+                return;
+            }
+
+            // Calculate current prizes total (without loss)
+            const currentPrizesTotal = segments
+                .filter(s => !s.isLoss)
+                .reduce((sum, s) => sum + s.probability, 0);
+            
+            if (currentPrizesTotal + probability > 100) {
+                const available = 100 - currentPrizesTotal;
+                alert(`Error! Total prize probability would exceed 100%.\n\nCurrent prizes total: ${currentPrizesTotal}%\nYou're trying to add: ${probability}%\nMaximum you can add: ${available}%\n\n(Remaining ${available}% will automatically become "Loss" segment)`);
+                return;
+            }
+
+            segments.push({ name, color, probability, isLoss: false });
+            
+            document.getElementById('segmentName').value = '';
+            document.getElementById('segmentProbability').value = '10';
+            
+            updateLossSegment();
+            renderSegmentsList();
+            drawWheel();
+        }
+
+        // Remove segment
+        function removeSegment(index) {
+            const segment = segments[index];
+            
+            // Prevent manual deletion of loss segment
+            if (segment.isLoss) {
+                alert('Loss segment cannot be deleted manually. It will disappear automatically when prize sum reaches 100%.');
+                return;
+            }
+            
+            segments.splice(index, 1);
+            updateLossSegment();
+            renderSegmentsList();
+            drawWheel();
+        }
+
+        // Render segments list
+        function renderSegmentsList() {
+            const list = document.getElementById('segmentsList');
+            if (segments.length === 0) {
+                list.innerHTML = '<p style="color: #999; text-align: center;">No segments</p>';
+                return;
+            }
+
+            list.innerHTML = segments.map((segment, index) => `
+                <div class="segment-item">
+                    <div class="segment-color" style="background: ${segment.color}"></div>
+                    <div class="segment-info">
+                        <div class="segment-name">${segment.name}</div>
+                        <div class="segment-probability">Probability: ${segment.probability}%</div>
+                    </div>
+                    <div class="segment-actions">
+                        <button class="btn-small btn-secondary" onclick="removeSegment(${index})">🗑️</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Draw wheel
+        function drawWheel() {
+            const showText = document.getElementById('showText').checked;
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const radius = Math.min(centerX, centerY) - 20;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            if (segments.length === 0) {
+                ctx.fillStyle = '#ddd';
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, radius, 0, 2 * Math.PI);
+                ctx.fill();
+                ctx.fillStyle = '#999';
+                ctx.font = '20px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('Add segments', centerX, centerY);
+                return;
+            }
+
+            const anglePerSegment = (2 * Math.PI) / segments.length;
+
+            ctx.save();
+            ctx.translate(centerX, centerY);
+            ctx.rotate(currentRotation);
+
+            segments.forEach((segment, index) => {
+                const startAngle = index * anglePerSegment;
+                const endAngle = startAngle + anglePerSegment;
+
+                // Draw segment
+                ctx.fillStyle = segment.color;
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.arc(0, 0, radius, startAngle, endAngle);
+                ctx.closePath();
+                ctx.fill();
+
+                // Border
+                ctx.strokeStyle = '#fff';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+
+                // Text
+                if (showText) {
+                    ctx.save();
+                    const textAngle = startAngle + anglePerSegment / 2;
+                    ctx.rotate(textAngle);
+                    ctx.fillStyle = '#fff';
+                    ctx.font = 'bold 16px Arial';
+                    ctx.textAlign = 'right';
+                    ctx.textBaseline = 'middle';
+                    ctx.shadowColor = 'rgba(0,0,0,0.5)';
+                    ctx.shadowBlur = 3;
+                    ctx.fillText(segment.name, radius - 20, 0);
+                    ctx.restore();
+                }
+            });
+
+            ctx.restore();
+
+            // Center button
+            ctx.fillStyle = '#fff';
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, 30, 0, 2 * Math.PI);
+            ctx.fill();
+            ctx.strokeStyle = '#667eea';
+            ctx.lineWidth = 5;
+            ctx.stroke();
+        }
+
+        // Spin wheel
+        function spinWheel() {
+            if (spinning || segments.length < 2) {
+                if (segments.length < 2) alert('Add at least 2 segments!');
+                return;
+            }
+
+            spinning = true;
+            document.getElementById('spinButton').disabled = true;
+            document.getElementById('winnerDisplay').classList.remove('show');
+
+            // 1. Snapshot
+            const snapshot = [...segments];
+            const anglePerSegment = (2 * Math.PI) / snapshot.length;
+            
+            // 2. Select winner by probability
+            const useProbability = document.getElementById('useProbability').checked;
+            let winnerIndex;
+            
+            if (useProbability) {
+                const total = snapshot.reduce((sum, s) => sum + s.probability, 0);
+                const rand = Math.random() * total;
+                let cumulative = 0;
+                winnerIndex = snapshot.length - 1;
+                
+                for (let i = 0; i < snapshot.length; i++) {
+                    cumulative += snapshot[i].probability;
+                    if (rand < cumulative) {
+                        winnerIndex = i;
+                        break;
+                    }
+                }
+            } else {
+                winnerIndex = Math.floor(Math.random() * snapshot.length);
+            }
+            
+            const winner = snapshot[winnerIndex];
+            
+            // 3. Calculate rotation
+            // Wheel rotates, arrow is fixed at top
+            // Sector 0 starts at angle 0 when rotation=0
+            // To put sector N under arrow (at -π/2):
+            // Need: rotation + sectorCenter = -π/2
+            // So: rotation = -π/2 - sectorCenter
+            
+            const sectorCenterAngle = winnerIndex * anglePerSegment + anglePerSegment / 2;
+            const arrowPosition = -Math.PI / 2;
+            const neededRotation = arrowPosition - sectorCenterAngle;
+            
+            // Add full rotations for animation
+            const fullRotations = Math.PI * 2 * 5;
+            let targetRotation = neededRotation + fullRotations;
+            
+            // Adjust from current position
+            while (targetRotation < currentRotation) {
+                targetRotation += Math.PI * 2;
+            }
+            
+            const startTime = Date.now();
+            const startRotation = currentRotation;
+            const spinDuration = 3000 + Math.random() * 2000;
+
+            function animate() {
+                const elapsed = Date.now() - startTime;
+                const progress = Math.min(elapsed / spinDuration, 1);
+                const easeOut = 1 - Math.pow(1 - progress, 3);
+                
+                currentRotation = startRotation + (targetRotation - startRotation) * easeOut;
+                drawWheel();
+
+                if (progress < 1) {
+                    requestAnimationFrame(animate);
+                } else {
+                    // 4. Normalize
+                    currentRotation = currentRotation % (2 * Math.PI);
+                    if (currentRotation < 0) currentRotation += 2 * Math.PI;
+                    
+                    spinning = false;
+                    document.getElementById('spinButton').disabled = false;
+                    
+                    // 5. Verify
+                    const finalRotation = currentRotation % (2 * Math.PI);
+                    const checkAngle = (finalRotation + Math.PI / 2) % (2 * Math.PI);
+                    const checkIndex = Math.floor(checkAngle / anglePerSegment) % snapshot.length;
+                    
+                    if (checkIndex !== winnerIndex) {
+                        console.warn('Mismatch:', checkIndex, 'vs', winnerIndex);
+                    }
+                    
+                    // 6. Display winner
+                    highlightWinner(winnerIndex, snapshot);
+                    showWinner(winner.name);
+                }
+            }
+
+            animate();
+        }
+
+        function selectWinner(useProbability) {
+            if (!useProbability) {
+                return Math.floor(Math.random() * segments.length);
+            }
+
+            const totalProbability = segments.reduce((sum, s) => sum + s.probability, 0);
+            let random = Math.random() * totalProbability;
+
+            for (let i = 0; i < segments.length; i++) {
+                random -= segments[i].probability;
+                if (random <= 0) return i;
+            }
+
+            return segments.length - 1;
+        }
+
+        function showWinner(name) {
+            document.getElementById('winnerText').textContent = name;
+            document.getElementById('winnerDisplay').classList.add('show');
+        }
+
+        // Highlight winner
+        function highlightWinner(index, segmentsData) {
+            const segs = segmentsData || segments;
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const radius = Math.min(centerX, centerY) - 20;
+            
+            // Draw pulsing star right under the arrow (at top)
+            let pulseCount = 0;
+            const pulseInterval = setInterval(() => {
+                drawWheel();
+                
+                ctx.save();
+                
+                // Star is drawn at top where arrow is
+                const starX = centerX;
+                const starY = centerY - radius * 0.7;
+                
+                // Pulsing effect
+                const pulseSize = 20 + Math.sin(pulseCount * 0.5) * 10;
+                ctx.beginPath();
+                ctx.arc(starX, starY, pulseSize, 0, 2 * Math.PI);
+                ctx.fillStyle = 'rgba(255, 255, 0, 0.6)';
+                ctx.fill();
+                ctx.strokeStyle = '#FFD700';
+                ctx.lineWidth = 3;
+                ctx.stroke();
+                
+                // Star
+                ctx.fillStyle = '#FFD700';
+                ctx.font = 'bold 40px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('★', starX, starY);
+                
+                // Winner name
+                ctx.fillStyle = '#fff';
+                ctx.strokeStyle = '#000';
+                ctx.lineWidth = 3;
+                ctx.font = 'bold 24px Arial';
+                ctx.strokeText(segs[index].name, starX, starY + 50);
+                ctx.fillText(segs[index].name, starX, starY + 50);
+                
+                ctx.restore();
+                
+                pulseCount++;
+                if (pulseCount > 15) {
+                    clearInterval(pulseInterval);
+                    drawWheel();
+                }
+            }, 100);
+        }
+
+        // Select winner
+        function selectWinner(useProbability) {
+            if (!useProbability) {
+                return Math.floor(Math.random() * segments.length);
+            }
+
+            const totalProbability = segments.reduce((sum, s) => sum + s.probability, 0);
+            let random = Math.random() * totalProbability;
+
+            for (let i = 0; i < segments.length; i++) {
+                random -= segments[i].probability;
+                if (random <= 0) return i;
+            }
+
+            return segments.length - 1;
+        }
+
+        // Show result
+        function showResult(name) {
+            document.getElementById('resultText').textContent = name;
+            document.getElementById('resultDisplay').classList.add('show');
+        }
+
+        // History
+        function addToHistory(result) {
+            const timestamp = new Date().toLocaleTimeString('en-US');
+            history.unshift({ result, timestamp });
+            if (history.length > 10) history.pop();
+            renderHistory();
+        }
+
+        function renderHistory() {
+            const historyDiv = document.getElementById('history');
+            if (history.length === 0) {
+                historyDiv.innerHTML = '<p style="color: #999;">History is empty</p>';
+                return;
+            }
+
+            historyDiv.innerHTML = history.map((item, index) => `
+                <div class="history-item">
+                    <strong>${index + 1}.</strong> ${item.result} <span style="color: #999;">(${item.timestamp})</span>
+                </div>
+            `).join('');
+        }
+
+        function clearHistory() {
+            history = [];
+            renderHistory();
+        }
+
+        // Random colors
+        function generateRandomColors() {
+            segments = segments.map(segment => ({
+                ...segment,
+                color: getRandomColor()
+            }));
+            renderSegmentsList();
+            drawWheel();
+        }
+
+        function getRandomColor() {
+            const letters = '0123456789ABCDEF';
+            let color = '#';
+            for (let i = 0; i < 6; i++) {
+                color += letters[Math.floor(Math.random() * 16)];
+            }
+            return color;
+        }
+
+        // Download PNG
+        function downloadWheel() {
+            const link = document.createElement('a');
+            link.download = 'wheel-of-fortune.png';
+            link.href = canvas.toDataURL();
+            link.click();
+        }
+
+        // Clear all segments
+        function clearAllSegments() {
+            if (confirm('Delete all segments?')) {
+                segments = [];
+                renderSegmentsList();
+                drawWheel();
+            }
+        }
+
+        // Redraw on settings change
+        document.getElementById('showText').addEventListener('change', drawWheel);
+    </script>
+</body>
+</html>
